@@ -57,8 +57,9 @@ Rule Lens 只做只读解释，不改写 Foundry 核心数据准备、掷骰求�
 
 ```
 projects/rule-lens/
-  AGENTS.md  DESIGN.md  README.md  package.json
+  AGENTS.md  DESIGN.md  README.md  package.json  tsconfig.json
   docs/implementation.md
+  types/api.d.ts        公开 API、Target Ref 与快照外框类型声明
   module/
     module.json  README.md
     scripts/
@@ -298,7 +299,7 @@ projects/rule-lens/
 | `explain.test.mjs` | `actorField` 向 `effects` 映射；无效 target ref 归一化；门禁拒绝返回受限结构；`buildSnapshot` 生成标准 `schemaVersion: 1` 外框且不含受限明文 |
 | `panel.test.mjs` | 面板标签页切换、属性键与异常筛选、视角切换、对端模组在场/缺席时按钮显隐、快照导出触发、私有属性委托点击与键盘操作、`jsdom` 下渲染幂等性 |
 
-本地检查脚本：`npm run check`（`tools/check-lang.mjs` 校验 `en.json` 与 `cn.json` 键集一致且脚本引用的全部本地化键存在，并对所有 `.mjs` 执行 `node --check`）。
+本地检查脚本：`npm run check`（`tools/check-lang.mjs` 校验 `en.json` 与 `cn.json` 键集一致且脚本引用的全部本地化键存在，对所有 `.mjs` 执行 `node --check`，并运行 `tsc --noEmit` 类型检查）。
 
 隔离实机验证：使用工作区启动脚本加载隔离世界副本分别测试 GM 与玩家客户端，核对：
 
