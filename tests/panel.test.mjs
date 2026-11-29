@@ -30,7 +30,7 @@ class ApplicationV2 {
       document.body.append(frame);
     }
     const content = this.element.querySelector(".window-content");
-    const result = this._renderHTML({}, {isFirstRender: !this.rendered});
+    const result = await this._renderHTML({}, {isFirstRender: !this.rendered});
     this._replaceHTML(result, content, {});
     this.rendered = true;
     await this._onRender({}, {});

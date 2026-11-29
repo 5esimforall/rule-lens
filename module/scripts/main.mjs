@@ -15,7 +15,7 @@ import {getRuleLensApp, openRuleLens, resolveDefaultTarget} from "./panel.mjs";
 /** @typedef {import('../../types/api.d.ts').RuleLensApi} RuleLensApi */
 /** @typedef {import('../../types/api.d.ts').RuleTargetRef} RuleTargetRef */
 
-const BaseApplicationV2 = /** @type {typeof FoundryApplicationV2} */ (
+const BaseApplicationV2 = /** @type {typeof foundry.applications.api.ApplicationV2} */ (
   globalThis.foundry?.applications?.api?.ApplicationV2 ?? class {}
 );
 
@@ -46,9 +46,9 @@ function toHtmlElement(html) {
 
 /**
  * Resolve a directory entry document from a context menu target element.
- * @param {any} app
+ * @param {foundry.applications.sidebar.DocumentDirectory.Any | null | undefined} app
  * @param {any} li
- * @param {string} fallbackCollection
+ * @param {"actors" | "items" | "journal"} fallbackCollection
  * @returns {any}
  */
 function resolveDirectoryDocument(app, li, fallbackCollection) {
@@ -56,7 +56,8 @@ function resolveDirectoryDocument(app, li, fallbackCollection) {
   const entry = /** @type {HTMLElement | null} */ (el?.closest?.("[data-entry-id]") ?? el);
   const id = entry?.dataset?.entryId ?? entry?.dataset?.documentId;
   if (!id) return null;
-  const collection = app?.collection ?? globalThis.game?.[fallbackCollection];
+  const runtimeGame = typeof game !== "undefined" ? game : undefined;
+  const collection = app?.collection ?? runtimeGame?.[fallbackCollection];
   return collection?.get?.(id) ?? null;
 }
 
@@ -126,54 +127,57 @@ export function registerInitHooks() {
   });
 
   // Directory context menus (V13 fires specific document hooks).
-  /** @type {Array<[string, string, boolean]>} */
-  const directoryHooks = [
-    ["getActorContextOptions", "actors", true],
-    ["getItemContextOptions", "items", true],
-    ["getJournalEntryContextOptions", "journal", false]
-  ];
-  for (const [hookName, collectionName, supportsEffects] of directoryHooks) {
-    Hooks.on(hookName, (app, options) => {
-      if (!Array.isArray(options)) return;
-      if (supportsEffects) {
-        options.push({
-          name: "RULELENS.Context.ExplainEffects",
-          icon: '<i class="fa-solid fa-wand-magic-sparkles"></i>',
-          condition: (/** @type {any} */ li) => {
-            const doc = resolveDirectoryDocument(app, li, collectionName);
-            return Boolean(doc && hasPermission(doc, game.user, "OBSERVER"));
-          },
-          callback: (/** @type {any} */ li) => {
-            const doc = resolveDirectoryDocument(app, li, collectionName);
-            if (doc?.uuid) void openRuleLens({type: "effects", uuid: doc.uuid});
-          }
-        });
-      }
+  /**
+   * @param {foundry.applications.sidebar.DocumentDirectory.Any} app
+   * @param {foundry.applications.ux.ContextMenu.Entry<HTMLElement>[]} options
+   * @param {"actors" | "items" | "journal"} collectionName
+   * @param {boolean} supportsEffects
+   */
+  const attachDirectoryContextOptions = (app, options, collectionName, supportsEffects) => {
+    if (!Array.isArray(options)) return;
+    if (supportsEffects) {
       options.push({
-        name: "RULELENS.Context.ExplainVisibility",
-        icon: '<i class="fa-solid fa-eye"></i>',
-        condition: (/** @type {any} */ li) => {
+        name: "RULELENS.Context.ExplainEffects",
+        icon: '<i class="fa-solid fa-wand-magic-sparkles"></i>',
+        condition: li => {
           const doc = resolveDirectoryDocument(app, li, collectionName);
-          return Boolean(doc && hasPermission(doc, game.user, "LIMITED"));
+          return Boolean(doc && hasPermission(doc, game.user, "OBSERVER"));
         },
-        callback: (/** @type {any} */ li) => {
+        callback: li => {
           const doc = resolveDirectoryDocument(app, li, collectionName);
-          if (doc?.uuid) void openRuleLens({type: "visibility", uuid: doc.uuid});
+          if (doc?.uuid) void openRuleLens({type: "effects", uuid: doc.uuid});
         }
       });
+    }
+    options.push({
+      name: "RULELENS.Context.ExplainVisibility",
+      icon: '<i class="fa-solid fa-eye"></i>',
+      condition: li => {
+        const doc = resolveDirectoryDocument(app, li, collectionName);
+        return Boolean(doc && hasPermission(doc, game.user, "LIMITED"));
+      },
+      callback: li => {
+        const doc = resolveDirectoryDocument(app, li, collectionName);
+        if (doc?.uuid) void openRuleLens({type: "visibility", uuid: doc.uuid});
+      }
     });
-  }
+  };
+
+  Hooks.on("getActorContextOptions", (app, options) => attachDirectoryContextOptions(app, options, "actors", true));
+  Hooks.on("getItemContextOptions", (app, options) => attachDirectoryContextOptions(app, options, "items", true));
+  Hooks.on("getJournalEntryContextOptions", (app, options) => attachDirectoryContextOptions(app, options, "journal", false));
 
   // Document sheet V2 header controls (deduplicated across parent/child class hook calls).
   /**
-   * @param {any} sheet
-   * @param {any} controls
+   * @param {foundry.applications.api.DocumentSheetV2.Any} sheet
+   * @param {foundry.applications.api.ApplicationV2.HeaderControlsEntry[]} controls
    */
   const attachSheetHeaderControls = (sheet, controls) => {
     if (!Array.isArray(controls)) return;
     const doc = sheet?.document;
-    if (!doc?.uuid) return;
-    const supportsEffects = Boolean(doc.effects || doc.documentName === "Actor" || doc.documentName === "Item");
+    const docUuid = doc?.uuid;
+    if (!doc || !docUuid) return;
+    const supportsEffects = ("effects" in doc && Boolean(doc.effects)) || doc.documentName === "Actor" || doc.documentName === "Item";
 
     if (supportsEffects && !controls.some(c => c.action === "rule-lens-effects")) {
       controls.push({
@@ -182,7 +186,7 @@ export function registerInitHooks() {
         label: "RULELENS.Context.ExplainEffects",
         visible: () => hasPermission(doc, game.user, "OBSERVER"),
         onClick: () => {
-          void openRuleLens({type: "effects", uuid: doc.uuid});
+          void openRuleLens({type: "effects", uuid: docUuid});
         }
       });
     }
@@ -194,7 +198,7 @@ export function registerInitHooks() {
         label: "RULELENS.Context.ExplainVisibility",
         visible: () => hasPermission(doc, game.user, "LIMITED"),
         onClick: () => {
-          void openRuleLens({type: "visibility", uuid: doc.uuid});
+          void openRuleLens({type: "visibility", uuid: docUuid});
         }
       });
     }
@@ -208,7 +212,8 @@ export function registerInitHooks() {
     const root = toHtmlElement(html);
     if (!root) return;
     const tokenDoc = hud?.document ?? hud?.object?.document;
-    if (!tokenDoc?.uuid || isTokenConcealed(tokenDoc, game.user)) return;
+    const tokenUuid = tokenDoc?.uuid;
+    if (!tokenUuid || isTokenConcealed(tokenDoc, game.user)) return;
     if (root.querySelector("[data-rule-lens-hud]")) return;
 
     const targetCol = root.querySelector(".col.right") ?? root;
@@ -226,10 +231,11 @@ export function registerInitHooks() {
     btn.addEventListener("click", event => {
       event.preventDefault();
       event.stopPropagation();
-      if (event.shiftKey && tokenDoc.actor && hasPermission(tokenDoc.actor, game.user, "OBSERVER")) {
-        void openRuleLens({type: "effects", uuid: tokenDoc.actor.uuid});
+      const actorUuid = tokenDoc.actor?.uuid;
+      if (event.shiftKey && tokenDoc.actor && actorUuid && hasPermission(tokenDoc.actor, game.user, "OBSERVER")) {
+        void openRuleLens({type: "effects", uuid: actorUuid});
       } else {
-        void openRuleLens({type: "visibility", uuid: tokenDoc.uuid});
+        void openRuleLens({type: "visibility", uuid: tokenUuid});
       }
     });
     targetCol.append(btn);
@@ -255,29 +261,36 @@ export function registerInitHooks() {
 
   // Debounced live refresh hooks (active only when panel is open and matching current target).
   Hooks.on("updateActor", actor => {
-    getRuleLensApp()?.scheduleRefresh({uuid: actor?.uuid, actorUuid: actor?.uuid});
+    const actorUuid = actor?.uuid ?? undefined;
+    getRuleLensApp()?.scheduleRefresh({uuid: actorUuid, actorUuid});
   });
 
-  for (const hookName of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
-    Hooks.on(hookName, effect => {
+  const activeEffectHooks = /** @type {const} */ ([
+    "createActiveEffect",
+    "updateActiveEffect",
+    "deleteActiveEffect"
+  ]);
+  for (const hookName of activeEffectHooks) {
+    Hooks.on(hookName, (/** @type {ActiveEffect.Implementation} */ effect) => {
       const parent = effect?.parent;
       const grandParent = parent?.parent;
       getRuleLensApp()?.scheduleRefresh({
-        uuid: parent?.uuid,
-        actorUuid: grandParent?.uuid ?? parent?.uuid
+        uuid: parent?.uuid ?? undefined,
+        actorUuid: (grandParent?.uuid ?? parent?.uuid) ?? undefined
       });
     });
   }
 
   Hooks.on("updateChatMessage", message => {
-    getRuleLensApp()?.scheduleRefresh({messageId: message?.id});
+    getRuleLensApp()?.scheduleRefresh({messageId: message?.id ?? undefined});
   });
 
   Hooks.on("updateToken", tokenDoc => {
+    const tokenUuid = tokenDoc?.uuid ?? undefined;
     getRuleLensApp()?.scheduleRefresh({
-      uuid: tokenDoc?.uuid,
-      tokenUuid: tokenDoc?.uuid,
-      actorUuid: tokenDoc?.actor?.uuid
+      uuid: tokenUuid,
+      tokenUuid,
+      actorUuid: tokenDoc?.actor?.uuid ?? undefined
     });
   });
 
@@ -292,7 +305,7 @@ export function registerInitHooks() {
   Hooks.once("ready", () => {
     const api = createRuleLensApi();
     const mod = game.modules?.get?.(MODULE_ID);
-    if (mod) mod.api = api;
+    if (mod?.active) mod.api = api;
 
     const sidebarLayout = game.modules?.get?.("sidebar-layout");
     if (sidebarLayout?.active && typeof sidebarLayout.api?.registerAction === "function") {

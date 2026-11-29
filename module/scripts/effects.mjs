@@ -108,7 +108,7 @@ function readEffectDuration(effect, worldTime) {
   if (typeof d.seconds === "number" && Number.isFinite(d.seconds)) {
     const wt = typeof worldTime === "number" && Number.isFinite(worldTime)
       ? worldTime
-      : (typeof globalThis.game?.time?.worldTime === "number" ? globalThis.game.time.worldTime : undefined);
+      : (typeof game !== "undefined" && typeof game.time?.worldTime === "number" ? game.time.worldTime : undefined);
     if (wt !== undefined) {
       const start = Number.isFinite(d.startTime) && d.startTime ? Number(d.startTime) : wt;
       return {type: "seconds", remaining: d.seconds - (wt - start)};
@@ -137,7 +137,7 @@ function lookupTruesightIdentity(originUuid, truesightOpt) {
     if (truesightOpt.active === false) return null;
     api = truesightOpt.api ?? (truesightOpt.catalog ? truesightOpt : null);
   } else {
-    const peer = globalThis.game?.modules?.get?.("truesight");
+    const peer = typeof game !== "undefined" ? game.modules?.get?.("truesight") : undefined;
     if (peer?.active && peer.api) api = peer.api;
   }
   const catalog = api?.catalog;
@@ -235,7 +235,7 @@ async function resolveOriginDocument(originUuid, options) {
  */
 export async function explainEffects(doc, options = {}) {
   const legacyTransferral = options.legacyTransferral
-    ?? globalThis.CONFIG?.ActiveEffect?.legacyTransferral
+    ?? (typeof CONFIG !== "undefined" ? CONFIG.ActiveEffect?.legacyTransferral : undefined)
     ?? false;
   const focusPath = typeof options.path === "string" && options.path.trim()
     ? options.path.trim()

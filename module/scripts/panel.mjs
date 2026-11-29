@@ -33,10 +33,15 @@ let singletonApp = null;
  * @returns {string}
  */
 function t(key, data) {
-  const i18n = globalThis.game?.i18n;
+  const i18n = typeof game !== "undefined" ? game.i18n : undefined;
   if (!i18n) return key;
   if (data && typeof i18n.format === "function") {
-    return i18n.format(key, data);
+    /** @type {Record<string, string>} */
+    const formattedData = {};
+    for (const [k, v] of Object.entries(data)) {
+      formattedData[k] = String(v ?? "");
+    }
+    return i18n.format(key, formattedData);
   }
   return typeof i18n.localize === "function" ? i18n.localize(key) : key;
 }
@@ -137,7 +142,9 @@ function getPeerApi(id, peersOverride) {
     const p = peersOverride[id];
     return p?.active === false ? null : (p?.api ?? p ?? null);
   }
-  const peer = globalThis.game?.modules?.get?.(id);
+  const peer = /** @type {{ active?: boolean, api?: Record<string, any> } | undefined} */ (
+    typeof game !== "undefined" ? game.modules?.get?.(id) : undefined
+  );
   return peer?.active && peer.api ? peer.api : null;
 }
 
@@ -146,11 +153,11 @@ function getPeerApi(id, peersOverride) {
  * @returns {RuleTargetRef | null}
  */
 export function resolveDefaultTarget() {
-  const controlled = globalThis.canvas?.tokens?.controlled;
+  const controlled = typeof canvas !== "undefined" ? canvas?.tokens?.controlled : undefined;
   const token = Array.isArray(controlled) ? controlled[0] : null;
   if (!token) return null;
   const tokenDoc = token.document ?? token;
-  const viewer = globalThis.game?.user;
+  const viewer = typeof game !== "undefined" ? game.user : undefined;
   if (isTokenConcealed(tokenDoc, viewer)) return null;
   if (tokenDoc.actor && hasPermission(tokenDoc.actor, viewer, "OBSERVER")) {
     return {type: "effects", uuid: String(tokenDoc.actor.uuid ?? tokenDoc.uuid)};
@@ -161,7 +168,7 @@ export function resolveDefaultTarget() {
   return null;
 }
 
-const BaseApplicationV2 = /** @type {typeof FoundryApplicationV2} */ (
+const BaseApplicationV2 = /** @type {typeof foundry.applications.api.ApplicationV2} */ (
   globalThis.foundry?.applications?.api?.ApplicationV2 ?? class {}
 );
 
@@ -212,7 +219,7 @@ export class RuleLensApp extends BaseApplicationV2 {
    *   explanation?: RuleExplanation | null,
    *   syncSelection?: boolean,
    *   env?: Record<string, any>
-   * } & Record<string, any>} [options]
+   * } & foundry.applications.api.ApplicationV2.DefaultOptions & Record<string, any>} [options]
    */
   constructor(options = {}) {
     super(options);
@@ -315,7 +322,7 @@ export class RuleLensApp extends BaseApplicationV2 {
   onTokenControlChange(token, controlled) {
     if (!this.rendered || !this.#syncSelection || !controlled || !token) return;
     const tokenDoc = token.document ?? token;
-    const isGM = Boolean((this.#env?.viewer ?? globalThis.game?.user)?.isGM);
+    const isGM = Boolean((this.#env?.viewer ?? (typeof game !== "undefined" ? game.user : undefined))?.isGM);
     if (!isGM && (tokenDoc.hidden || tokenDoc.isSecret)) return;
     /** @type {RuleTargetRef | null} */
     let nextTarget = null;
@@ -350,10 +357,11 @@ export class RuleLensApp extends BaseApplicationV2 {
 
   /**
    * @override
-   * @param {Record<string, any>} _context
-   * @param {Record<string, any>} _options
+   * @param {foundry.applications.api.ApplicationV2.RenderContext} _context
+   * @param {object} _options
+   * @returns {Promise<HTMLElement>}
    */
-  _renderHTML(_context, _options) {
+  async _renderHTML(_context, _options) {
     const shell = this.#buildShell();
     this.#shell = shell;
     return shell;
@@ -361,18 +369,18 @@ export class RuleLensApp extends BaseApplicationV2 {
 
   /**
    * @override
-   * @param {any} result
+   * @param {unknown} result
    * @param {HTMLElement} content
-   * @param {Record<string, any>} _options
+   * @param {object} _options
    */
   _replaceHTML(result, content, _options) {
-    content.replaceChildren(result);
+    content.replaceChildren(/** @type {HTMLElement} */ (result));
   }
 
   /**
    * @override
-   * @param {Record<string, any>} context
-   * @param {Record<string, any>} options
+   * @param {foundry.applications.api.ApplicationV2.RenderContext} context
+   * @param {object} options
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
@@ -387,7 +395,7 @@ export class RuleLensApp extends BaseApplicationV2 {
 
   /**
    * @override
-   * @param {Record<string, any>} options
+   * @param {object} options
    */
   _onClose(options) {
     super._onClose(options);
@@ -1002,7 +1010,8 @@ export class RuleLensApp extends BaseApplicationV2 {
    */
   #buildVisibilityView(data) {
     const wrap = el("div", "rl-visibility");
-    const viewer = this.#env?.viewer ?? globalThis.game?.user;
+    const runtimeGame = typeof game !== "undefined" ? game : undefined;
+    const viewer = this.#env?.viewer ?? runtimeGame?.user;
     const isGM = Boolean(viewer?.isGM);
 
     // Perspective switcher (GM only)
@@ -1024,7 +1033,7 @@ export class RuleLensApp extends BaseApplicationV2 {
       allOpt.textContent = t("RULELENS.Visibility.PerspectiveAll");
       select.append(allOpt);
 
-      const usersRaw = this.#env?.users ?? globalThis.game?.users ?? [];
+      const usersRaw = this.#env?.users ?? runtimeGame?.users ?? [];
       for (const u of Array.from(usersRaw?.values ? usersRaw.values() : usersRaw)) {
         if (!u?.id) continue;
         const opt = document.createElement("option");
@@ -1378,7 +1387,7 @@ export class RuleLensApp extends BaseApplicationV2 {
       link.remove();
       URL.revokeObjectURL?.(url);
     }
-    globalThis.ui?.notifications?.info?.(t("RULELENS.Toolbar.Exported", {name: filename}));
+    (typeof ui !== "undefined" ? ui : undefined)?.notifications?.info?.(t("RULELENS.Toolbar.Exported", {name: filename}));
   }
 }
 

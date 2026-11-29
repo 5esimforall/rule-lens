@@ -86,7 +86,7 @@ function resolveDocumentOwnership(doc, user, env, visited = new Set()) {
   // Compendium ownership check (Foundry Document#getUserLevel checks this.pack first).
   if (doc.pack || doc.inCompendium) {
     const pack = doc.compendium
-      ?? (doc.pack ? (env?.packs?.get?.(doc.pack) ?? globalThis.game?.packs?.get?.(doc.pack)) : null);
+      ?? (doc.pack ? (env?.packs?.get?.(doc.pack) ?? (typeof game !== "undefined" ? game.packs?.get?.(doc.pack) : undefined)) : null);
     let level = Number(OWNERSHIP_LEVELS.NONE);
     /** @type {string[]} */
     const factors = [];
@@ -238,7 +238,7 @@ export function explainOwnership(doc, users, env = {}) {
  * @param {any} env
  */
 function getSpecialStatusEffects(env) {
-  const configured = env?.specialStatusEffects ?? globalThis.CONFIG?.specialStatusEffects ?? {};
+  const configured = env?.specialStatusEffects ?? (typeof CONFIG !== "undefined" ? CONFIG.specialStatusEffects : undefined) ?? {};
   return {
     BLIND: configured.BLIND ?? "blind",
     INVISIBLE: configured.INVISIBLE ?? "invisible",
@@ -530,11 +530,12 @@ function runVisibilityTests({
   }
 
   const special = getSpecialStatusEffects(env);
+  const runtimeConfig = typeof CONFIG !== "undefined" ? CONFIG : undefined;
   const detectionModesConfig = env?.detectionModes
-    ?? globalThis.CONFIG?.Canvas?.detectionModes
+    ?? runtimeConfig?.Canvas?.detectionModes
     ?? {};
   const sightBackend = env?.sightBackend
-    ?? globalThis.CONFIG?.Canvas?.polygonBackends?.sight
+    ?? runtimeConfig?.Canvas?.polygonBackends?.sight
     ?? null;
 
   // Stage 1: Vision-granting light sources.
@@ -899,7 +900,7 @@ export function explainCanvasVisibility(target, users, viewer, env = {}) {
     return null;
   }
 
-  const canvasObj = env?.canvas ?? globalThis.canvas;
+  const canvasObj = env?.canvas ?? (typeof canvas !== "undefined" ? canvas : undefined);
   const targetScene = doc.parent ?? placeable?.scene ?? doc.scene ?? null;
   const activeScene = canvasObj?.scene ?? null;
   const sceneMismatch = Boolean(

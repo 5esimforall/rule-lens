@@ -89,7 +89,7 @@ async function resolveUuid(uuid, env) {
  * @returns {any[]}
  */
 function resolveAllUsers(env, viewer) {
-  const raw = env?.users ?? globalThis.game?.users ?? [];
+  const raw = env?.users ?? (typeof game !== "undefined" ? game.users : undefined) ?? [];
   const list = Array.from(raw?.values ? raw.values() : raw).filter(Boolean);
   if (list.length) return list;
   return viewer ? [viewer] : [];
@@ -140,7 +140,7 @@ export async function explainTarget(rawTarget, env = {}) {
       return {kind: "denied", access: "restricted", reason: "invalidTarget"};
     }
 
-    const viewer = env?.viewer ?? globalThis.game?.user ?? {id: "", isGM: false};
+    const viewer = env?.viewer ?? (typeof game !== "undefined" ? game.user : undefined) ?? {id: "", isGM: false};
 
     if (target.type === "effects") {
       const resolvedObj = await resolveUuid(target.uuid, env);
@@ -166,7 +166,7 @@ export async function explainTarget(rawTarget, env = {}) {
     if (target.type === "roll") {
       const message = typeof env?.resolveMessage === "function"
         ? env.resolveMessage(target.messageId)
-        : globalThis.game?.messages?.get?.(target.messageId) ?? null;
+        : (typeof game !== "undefined" ? game.messages?.get?.(target.messageId) : undefined) ?? null;
 
       const decision = checkAccess(target, viewer, {message});
       if (!decision.allowed) return toDeniedExplanation(decision);
@@ -236,17 +236,18 @@ export async function explainTarget(rawTarget, env = {}) {
  * @returns {RuleLensSnapshotEnvelope}
  */
 export function buildSnapshot(explanation, env = {}) {
-  const viewer = env?.viewer ?? globalThis.game?.user;
-  const mod = globalThis.game?.modules?.get?.(MODULE_ID);
+  const runtimeGame = typeof game !== "undefined" ? game : undefined;
+  const viewer = env?.viewer ?? runtimeGame?.user;
+  const mod = runtimeGame?.modules?.get?.(MODULE_ID);
   const safeData = /** @type {RuleExplanation} */ (JSON.parse(JSON.stringify(explanation)));
   return {
     schemaVersion: SCHEMA_VERSION,
     producer: MODULE_ID,
     moduleVersion: String(env?.moduleVersion ?? mod?.version ?? "0.1.0"),
     exportedAt: String(env?.exportedAt ?? new Date().toISOString()),
-    foundryVersion: String(env?.foundryVersion ?? globalThis.game?.version ?? "13.351"),
-    systemId: String(env?.systemId ?? globalThis.game?.system?.id ?? ""),
-    worldId: String(env?.worldId ?? globalThis.game?.world?.id ?? ""),
+    foundryVersion: String(env?.foundryVersion ?? runtimeGame?.version ?? "13.351"),
+    systemId: String(env?.systemId ?? runtimeGame?.system?.id ?? ""),
+    worldId: String(env?.worldId ?? runtimeGame?.world?.id ?? ""),
     userRole: String(env?.userRole ?? resolveUserRoleLabel(viewer)),
     data: safeData
   };
