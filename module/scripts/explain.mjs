@@ -243,7 +243,7 @@ export function buildSnapshot(explanation, env = {}) {
   return {
     schemaVersion: SCHEMA_VERSION,
     producer: MODULE_ID,
-    moduleVersion: String(env?.moduleVersion ?? mod?.version ?? "0.1.0"),
+    moduleVersion: String(env?.moduleVersion ?? mod?.version ?? "0.1.1"),
     exportedAt: String(env?.exportedAt ?? new Date().toISOString()),
     foundryVersion: String(env?.foundryVersion ?? runtimeGame?.version ?? "13.351"),
     systemId: String(env?.systemId ?? runtimeGame?.system?.id ?? ""),
