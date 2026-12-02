@@ -1,154 +1,47 @@
 // @ts-check
 
 /**
- * Shared constants, Foundry mode/level enums, and domain label keys for Rule Lens.
+ * Shared constants for Rule Lens player effects-panel delete guard.
  */
 
 export const MODULE_ID = "rule-lens";
 export const LOCALE_PREFIX = "RULELENS.";
-export const SCHEMA_VERSION = 1;
+export const EFFECTS_PANEL_MODULE_ID = "dfreds-effects-panel";
 
-export const ACTIVE_EFFECT_MODES = Object.freeze({
-  CUSTOM: 0,
-  MULTIPLY: 1,
-  ADD: 2,
-  DOWNGRADE: 3,
-  UPGRADE: 4,
-  OVERRIDE: 5
+export const EFFECTS_PANEL_SELECTOR = "#effects-panel";
+export const EFFECT_ICON_SELECTOR = ".effect-icon-container";
+export const EFFECT_ITEM_SELECTOR = ".effect-item";
+
+export const SETTINGS = Object.freeze({
+  RESTRICT_PLAYER_PANEL_DELETE: "restrictPlayerPanelDelete",
+  DIRECT_DELETE_ACTION: "directDeleteAction"
 });
 
-/** @type {Readonly<Record<number, string>>} */
-export const ACTIVE_EFFECT_MODE_LABELS = Object.freeze({
-  0: "CUSTOM",
-  1: "MULTIPLY",
-  2: "ADD",
-  3: "DOWNGRADE",
-  4: "UPGRADE",
-  5: "OVERRIDE"
+/** @type {readonly import('../../types/api.d.ts').DirectDeleteAction[]} */
+export const DIRECT_DELETE_ACTIONS = Object.freeze(["disable", "dialog", "block"]);
+
+export const EFFECTS_PANEL_BEHAVIOR = Object.freeze({
+  DIALOG: "dialog",
+  DELETE: "delete",
+  DISABLE: "disable"
 });
 
-export const OWNERSHIP_LEVELS = Object.freeze({
-  INHERIT: -1,
-  NONE: 0,
-  LIMITED: 1,
-  OBSERVER: 2,
-  OWNER: 3
+export const EFFECTS_PANEL_SETTING_KEYS = Object.freeze({
+  ALLOW_RIGHT_CLICK: "allowRightClick",
+  ALLOW_RIGHT_CLICKING_ITEM_EFFECTS: "allowRightClickingItemEffects",
+  PASSIVE_RIGHT_CLICK: "passiveEffectsRightClickBehavior",
+  TEMPORARY_RIGHT_CLICK: "temporaryEffectsRightClickBehavior",
+  PASSIVE_SHIFT_RIGHT_CLICK: "passiveEffectsShiftRightClickBehavior",
+  TEMPORARY_SHIFT_RIGHT_CLICK: "temporaryEffectsShiftRightClickBehavior"
 });
 
-/** @type {Readonly<Record<number, string>>} */
-/** @type {Readonly<Record<number, string>>} */
-export const OWNERSHIP_LEVEL_LABELS = Object.freeze({
-  [-1]: "INHERIT",
-  0: "NONE",
-  1: "LIMITED",
-  2: "OBSERVER",
-  3: "OWNER"
-});
-
-/** @type {Readonly<Record<string, number>>} */
-export const USER_ROLES = Object.freeze({
-  NONE: 0,
-  PLAYER: 1,
-  TRUSTED: 2,
-  ASSISTANT: 3,
-  GAMEMASTER: 4
-});
-
-/** @type {Readonly<Record<number, string>>} */
-export const USER_ROLE_LABELS = Object.freeze({
-  0: "NONE",
-  1: "PLAYER",
-  2: "TRUSTED",
-  3: "ASSISTANT",
-  4: "GAMEMASTER"
-});
-
-/** @type {readonly import('../../types/api.d.ts').EffectAnomalyKind[]} */
-export const EFFECT_ANOMALY_KINDS = Object.freeze([
-  "orphanedOrigin",
-  "dormant",
-  "expired",
-  "overrideConflict"
+export const EFFECTS_PANEL_BEHAVIOR_SETTING_KEYS = Object.freeze([
+  EFFECTS_PANEL_SETTING_KEYS.PASSIVE_RIGHT_CLICK,
+  EFFECTS_PANEL_SETTING_KEYS.TEMPORARY_RIGHT_CLICK,
+  EFFECTS_PANEL_SETTING_KEYS.PASSIVE_SHIFT_RIGHT_CLICK,
+  EFFECTS_PANEL_SETTING_KEYS.TEMPORARY_SHIFT_RIGHT_CLICK
 ]);
 
-/** @type {readonly import('../../types/api.d.ts').EffectEntryStatus[]} */
-export const EFFECT_ENTRY_STATUSES = Object.freeze([
-  "applied",
-  "disabled",
-  "suppressed",
-  "overridden",
-  "customRuntime"
-]);
-
-/** @type {readonly import('../../types/api.d.ts').OwnershipSource[]} */
-export const OWNERSHIP_SOURCES = Object.freeze([
-  "gmBypass",
-  "banned",
-  "compendiumRole",
-  "userExplicit",
-  "docDefault",
-  "parentInherit",
-  "none"
-]);
-
-export const ROLL_NODE_KINDS = Object.freeze([
-  "dice",
-  "pool",
-  "parenthetical",
-  "function",
-  "numeric",
-  "operator",
-  "string"
-]);
-
-export const ACCESS_REASONS = Object.freeze([
-  "requiresObserver",
-  "restricted",
-  "concealed",
-  "gmOnly",
-  "invalidTarget"
-]);
-
-export const CANVAS_FACTOR_KEYS = Object.freeze([
-  "hiddenFromNonGM",
-  "tokenVisionDisabled",
-  "controlledOrOwnVision",
-  "noActiveVisionSources",
-  "lightSourceVision",
-  "basicSight",
-  "lightPerception",
-  "blockedOrOutOfRange",
-  "notHidden",
-  "gmBypass",
-  "authorBypass",
-  "lacksLimitedOwnership",
-  "globalMapNote",
-  "secretDoor",
-  "regionAlwaysVisible",
-  "regionGamemasterOnly",
-  "regionLayerActive",
-  "regionLayerInactive"
-]);
-
-/** @type {readonly ("effects" | "roll" | "visibility")[]} */
-export const TABS = Object.freeze(["effects", "roll", "visibility"]);
-
-export const ALL_USERS_SENTINEL = "*";
-
-/**
- * Resolve a readable label for an ActiveEffect mode number.
- * @param {number} mode
- * @returns {string}
- */
-export function getEffectModeLabel(mode) {
-  return ACTIVE_EFFECT_MODE_LABELS[mode] ?? "CUSTOM";
-}
-
-/**
- * Resolve a readable label for a document ownership numeric level.
- * @param {number} level
- * @returns {string}
- */
-export function getOwnershipLevelLabel(level) {
-  return OWNERSHIP_LEVEL_LABELS[level] ?? "NONE";
-}
+export const EFFECTS_PANEL_DIALOG_TITLE_KEY = "EffectsPanel.DeleteOrDisableEffect";
+export const EFFECTS_PANEL_ENABLE_LABEL_KEY = "EffectsPanel.Enable";
+export const PENDING_CONTEXT_TTL_MS = 1500;

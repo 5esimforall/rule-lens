@@ -1,7 +1,7 @@
 {
   "id": "rule-lens",
   "title": "Rule Lens · 规则透镜",
-  "description": "Read-only provenance explainer for Foundry VTT V13: inspect ActiveEffect modification chains and anomalies, recursive Roll term breakdowns, document ownership resolution, and canvas visibility decisions.",
+  "description": "Manages how players interact with the top-right active effects panel (dfreds-effects-panel): hides effect deletion for non-GM players so only toggling enabled/disabled is allowed there, while keeping deletion on the character sheet.",
   "version": "0.1.1",
   "compatibility": {
     "minimum": "13",

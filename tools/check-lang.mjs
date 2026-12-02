@@ -1,33 +1,15 @@
 import {readFileSync, readdirSync} from "node:fs";
-import {
-  ACCESS_REASONS,
-  ACTIVE_EFFECT_MODE_LABELS,
-  CANVAS_FACTOR_KEYS,
-  EFFECT_ANOMALY_KINDS,
-  EFFECT_ENTRY_STATUSES,
-  OWNERSHIP_LEVEL_LABELS,
-  OWNERSHIP_SOURCES,
-  ROLL_NODE_KINDS,
-  TABS
-} from "../module/scripts/constants.mjs";
+import {DIRECT_DELETE_ACTIONS} from "../module/scripts/constants.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const scripts = new URL("module/scripts/", root);
 
 const DYNAMIC = {
-  "RULELENS.Tab.": TABS,
-  "RULELENS.AccessReason.": ACCESS_REASONS,
-  "RULELENS.Anomaly.": EFFECT_ANOMALY_KINDS,
-  "RULELENS.EffectStatus.": EFFECT_ENTRY_STATUSES,
-  "RULELENS.Mode.": Object.values(ACTIVE_EFFECT_MODE_LABELS),
-  "RULELENS.RollNode.": ROLL_NODE_KINDS,
-  "RULELENS.OwnershipLevel.": Object.values(OWNERSHIP_LEVEL_LABELS),
-  "RULELENS.OwnershipSource.": OWNERSHIP_SOURCES,
-  "RULELENS.Factor.": CANVAS_FACTOR_KEYS
+  "RULELENS.Settings.DirectDeleteAction.Choices.": DIRECT_DELETE_ACTIONS
 };
 
-const keys = new Set(["RULELENS.Factor.detectionMode"]);
+const keys = new Set();
 for (const file of readdirSync(scripts).filter(file => file.endsWith(".mjs"))) {
   const source = readFileSync(new URL(file, scripts), "utf8");
   for (const [key] of source.matchAll(/\bRULELENS\.[A-Za-z0-9_.]+/g)) {
@@ -38,6 +20,10 @@ for (const file of readdirSync(scripts).filter(file => file.endsWith(".mjs"))) {
       process.exitCode = 1;
     }
   }
+}
+
+for (const value of DIRECT_DELETE_ACTIONS) {
+  keys.add(`RULELENS.Settings.DirectDeleteAction.Choices.${value}`);
 }
 
 const en = read("module/lang/en.json");
