@@ -212,6 +212,8 @@ export class RuleLensApp extends BaseApplicationV2 {
   #refreshTimer = null;
   /** @type {HTMLElement | null} */
   #shell = null;
+  /** @type {string | null} */
+  #renderedViewKey = null;
 
   /**
    * @param {{
@@ -368,13 +370,47 @@ export class RuleLensApp extends BaseApplicationV2 {
   }
 
   /**
+   * Stable key for the currently displayed tab & target so same-view re-renders preserve scroll.
+   * @returns {string}
+   */
+  #viewKey() {
+    const target = this.#target;
+    if (!target) return `${this.#activeTab}:none`;
+    if (target.type === "roll") {
+      return `${this.#activeTab}:roll:${target.messageId ?? ""}:${target.rollIndex ?? 0}`;
+    }
+    if (target.type === "visibility") {
+      return `${this.#activeTab}:visibility:${target.uuid ?? ""}:${target.userId ?? ""}`;
+    }
+    return `${this.#activeTab}:${target.type ?? "unknown"}:${target.uuid ?? ""}`;
+  }
+
+  /**
+   * Replace the rendered shell inside `content`, preserving `.rl-body` scroll when staying on the same view.
+   * @param {HTMLElement} content
+   * @param {HTMLElement} nextShell
+   * @param {{ preserveScroll?: boolean }} [options]
+   */
+  #replaceShell(content, nextShell, {preserveScroll = false} = {}) {
+    const nextViewKey = this.#viewKey();
+    const shouldPreserve = preserveScroll || (this.#renderedViewKey !== null && this.#renderedViewKey === nextViewKey);
+    const prevBodyScroll = shouldPreserve
+      ? (/** @type {HTMLElement | null} */ (content.querySelector(".rl-body"))?.scrollTop ?? 0)
+      : 0;
+    content.replaceChildren(nextShell);
+    const nextBody = /** @type {HTMLElement | null} */ (nextShell.querySelector(".rl-body"));
+    if (nextBody) nextBody.scrollTop = prevBodyScroll;
+    this.#renderedViewKey = nextViewKey;
+  }
+
+  /**
    * @override
    * @param {unknown} result
    * @param {HTMLElement} content
    * @param {object} _options
    */
   _replaceHTML(result, content, _options) {
-    content.replaceChildren(/** @type {HTMLElement} */ (result));
+    this.#replaceShell(content, /** @type {HTMLElement} */ (result));
   }
 
   /**
@@ -388,8 +424,8 @@ export class RuleLensApp extends BaseApplicationV2 {
       this.#explanation = await explainTarget(this.#target, this.#env);
       const shell = this.#buildShell();
       this.#shell = shell;
-      const content = this.element?.querySelector(".window-content") ?? this.element;
-      if (content) content.replaceChildren(shell);
+      const content = /** @type {HTMLElement | null} */ (this.element?.querySelector(".window-content") ?? this.element);
+      if (content) this.#replaceShell(content, shell);
     }
   }
 
@@ -404,6 +440,7 @@ export class RuleLensApp extends BaseApplicationV2 {
       this.#refreshTimer = null;
     }
     this.#shell = null;
+    this.#renderedViewKey = null;
   }
 
   /**
@@ -1173,11 +1210,11 @@ export class RuleLensApp extends BaseApplicationV2 {
       const cursor = target.selectionStart ?? target.value.length;
       const newShell = this.#buildShell();
       this.#shell = newShell;
-      const content = this.element?.querySelector(".window-content") ?? this.element;
+      const content = /** @type {HTMLElement | null} */ (this.element?.querySelector(".window-content") ?? this.element);
       if (content) {
-        content.replaceChildren(newShell);
+        this.#replaceShell(content, newShell, {preserveScroll: true});
         const newInput = /** @type {HTMLInputElement | null} */ (newShell.querySelector('[data-rule-lens-role="key-filter"]'));
-        newInput?.focus();
+        newInput?.focus({preventScroll: true});
         newInput?.setSelectionRange?.(cursor, cursor);
       }
     });

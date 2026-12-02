@@ -321,3 +321,50 @@ test("RuleLensApp debounced scheduleRefresh refreshes only while open and matchi
   await new Promise(r => setTimeout(r, 80));
   assert.equal(app.rendered, false);
 });
+
+test("RuleLensApp preserves panel body scroll on same-view interactions and resets on tab/target switches", async () => {
+  const {env} = makeFixtureEnv(true);
+  const app = new RuleLensApp({env});
+  await app.inspect({type: "effects", uuid: "Actor.a1"});
+
+  const body1 = app.element.querySelector(".rl-body");
+  assert.ok(body1);
+  body1.scrollTop = 210;
+
+  // Toggle sync (without default canvas token), refresh, filter switch, and live key-filter all preserve .rl-body.scrollTop
+  app.element.querySelector('[data-rule-lens-action="toggle-sync"]').click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(app.element.querySelector(".rl-body").scrollTop, 210);
+
+  app.element.querySelector('[data-rule-lens-action="refresh"]').click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(app.element.querySelector(".rl-body").scrollTop, 210);
+
+  app.element.querySelector('[data-rule-lens-filter="anomalies"]').click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(app.element.querySelector(".rl-body").scrollTop, 210);
+
+  app.element.querySelector('[data-rule-lens-filter="all"]').click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(app.element.querySelector(".rl-body").scrollTop, 210);
+
+  const keyInput = app.element.querySelector('[data-rule-lens-role="key-filter"]');
+  keyInput.value = "system.hp";
+  keyInput.dispatchEvent(new Event("input", {bubbles: true}));
+  assert.equal(app.element.querySelector(".rl-body").scrollTop, 210);
+
+  // Switching tab or visibility perspective resets .rl-body.scrollTop to top
+  app.element.querySelector('[data-rule-lens-tab="visibility"]').click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(app.element.querySelector(".rl-body").scrollTop, 0);
+
+  app.element.querySelector(".rl-body").scrollTop = 135;
+  const select = app.element.querySelector('[data-rule-lens-role="perspective"]');
+  assert.ok(select);
+  select.value = "*";
+  select.dispatchEvent(new Event("change", {bubbles: true}));
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(app.element.querySelector(".rl-body").scrollTop, 0);
+
+  await app.close();
+});
